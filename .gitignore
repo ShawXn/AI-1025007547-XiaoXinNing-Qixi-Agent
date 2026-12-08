@@ -1,0 +1,25 @@
+# 本地环境与密钥
+.env
+.env.*
+*.key
+*.pem
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 运行与中间文件
+*.log
+data/*.db-journal
+data/*.tmp
+report/_render*/
+video/qa/
+screenshots/raw/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
