@@ -1,5 +1,5 @@
--- 企析经营问数智能体：数据模型草案
--- 状态：第1天草案，后续将根据生成脚本和查询需求调整。
+-- 企析经营问数智能体：匿名零售仿真数据库结构
+-- 状态：第2天定稿
 
 PRAGMA foreign_keys = ON;
 
@@ -68,8 +68,4 @@ CREATE TABLE inventory_snapshots (
     in_transit_qty INTEGER NOT NULL
 );
 
--- 后续计划索引：
--- orders(order_date), orders(region_id)
--- order_items(order_id), order_items(product_id)
--- inventory_snapshots(snapshot_date)
 
