@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>企析经营问数决策智能体</title>
+  <style>
+    :root { color-scheme: light; --ink: #17241f; --green: #236451; --line: #dce4df; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: #f3f5f2; font: 15px/1.65 "Microsoft YaHei", sans-serif; }
+    main { width: min(880px, calc(100% - 32px)); margin: 72px auto; padding: 34px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    h1 { margin: 0 0 8px; font-size: 30px; }
+    p { color: #5d6963; }
+    code { padding: 2px 5px; border-radius: 4px; background: #e8f1ec; color: var(--green); }
+    ul { padding-left: 20px; }
+    a { color: var(--green); }
+    .tag { display: inline-block; margin-bottom: 18px; padding: 3px 9px; border-radius: 999px; background: #e3efe9; color: var(--green); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="tag">第 7 天 · 后端运行入口</span>
+    <h1>企析经营问数决策智能体</h1>
+    <p>后端已可运行。完整问数与图表界面将在后续开发阶段加入。</p>
+    <h2>接口</h2>
+    <ul>
+      <li><a href="/api/health">/api/health</a>：健康检查</li>
+      <li><a href="/api/dictionary">/api/dictionary</a>：数据字典</li>
+      <li><a href="/api/examples">/api/examples</a>：示例问题</li>
+      <li><code>POST /api/chat</code>：自然语言问数</li>
+    </ul>
+    <h2>安全边界</h2>
+    <p>数据库以只读方式连接，生成SQL必须通过SELECT/WITH白名单。</p>
+  </main>
+</body>
+</html>
+
