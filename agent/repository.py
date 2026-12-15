@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import calendar
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -68,6 +69,94 @@ class BusinessRepository:
             value = self.scalar(f"SELECT COUNT(*) FROM {table}")
             counts[table] = int(value or 0)
         return counts
+
+    def overview(self) -> dict[str, Any]:
+        max_date = self.max_order_date()
+        year, month = int(max_date[:4]), int(max_date[5:7])
+        quarter = (month - 1) // 3 + 1
+        start_month = (quarter - 1) * 3 + 1
+        start = f"{year:04d}-{start_month:02d}-01"
+        period = self.query(
+            """
+            SELECT
+                ROUND(SUM(oi.gross_revenue), 2) AS revenue,
+                ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2)
+                    AS gross_margin,
+                COUNT(DISTINCT o.customer_id) AS active_customers
+            FROM orders o
+            JOIN order_items oi ON oi.order_id = o.order_id
+            WHERE o.order_date BETWEEN ? AND ?
+            """,
+            (start, max_date),
+        )[0]
+        risk = self.scalar(
+            """
+            WITH latest AS (
+                SELECT MAX(snapshot_date) AS snapshot_date
+                FROM inventory_snapshots
+                WHERE snapshot_date <= ?
+            ),
+            stock AS (
+                SELECT
+                    i.product_id,
+                    SUM(i.stock_qty) AS stock_qty,
+                    SUM(i.reorder_point) AS reorder_point
+                FROM inventory_snapshots i
+                JOIN latest l ON l.snapshot_date = i.snapshot_date
+                GROUP BY i.product_id
+            )
+            SELECT COUNT(*)
+            FROM stock
+            WHERE stock_qty < reorder_point
+            """,
+            (max_date,),
+        )
+
+        if quarter == 1:
+            previous_start = f"{year - 1:04d}-10-01"
+            previous_end = f"{year - 1:04d}-12-31"
+        else:
+            previous_start_month = start_month - 3
+            previous_end_month = start_month - 1
+            previous_start = f"{year:04d}-{previous_start_month:02d}-01"
+            previous_end = (
+                f"{year:04d}-{previous_end_month:02d}-"
+                f"{calendar.monthrange(year, previous_end_month)[1]:02d}"
+            )
+        previous_revenue = self.scalar(
+            """
+            SELECT ROUND(SUM(gross_revenue), 2)
+            FROM orders JOIN order_items USING(order_id)
+            WHERE order_date BETWEEN ? AND ?
+            """,
+            (previous_start, previous_end),
+        ) or 0
+        growth = None
+        if previous_revenue:
+            growth = round(
+                (period["revenue"] - previous_revenue) / previous_revenue * 100,
+                2,
+            )
+        return {
+            "period": {
+                "start": start,
+                "end": max_date,
+                "label": f"{year}年Q{quarter}",
+            },
+            "kpis": {
+                "revenue": period["revenue"] or 0,
+                "gross_margin": period["gross_margin"] or 0,
+                "active_customers": period["active_customers"] or 0,
+                "risk_skus": int(risk or 0),
+                "revenue_growth": growth,
+            },
+            "data_status": {
+                "mode": "只读演示库",
+                "synthetic": True,
+                "privacy": "客户字段已掩码",
+                "last_date": max_date,
+            },
+        }
 
     def data_dictionary(self) -> dict[str, Any]:
         return {

@@ -3,35 +3,124 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>企析经营问数决策智能体</title>
-  <style>
-    :root { color-scheme: light; --ink: #17241f; --green: #236451; --line: #dce4df; }
-    * { box-sizing: border-box; }
-    body { margin: 0; color: var(--ink); background: #f3f5f2; font: 15px/1.65 "Microsoft YaHei", sans-serif; }
-    main { width: min(880px, calc(100% - 32px)); margin: 72px auto; padding: 34px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
-    h1 { margin: 0 0 8px; font-size: 30px; }
-    p { color: #5d6963; }
-    code { padding: 2px 5px; border-radius: 4px; background: #e8f1ec; color: var(--green); }
-    ul { padding-left: 20px; }
-    a { color: var(--green); }
-    .tag { display: inline-block; margin-bottom: 18px; padding: 3px 9px; border-radius: 999px; background: #e3efe9; color: var(--green); font-size: 12px; }
-  </style>
+  <meta name="description" content="面向中小零售企业的经营问数决策智能体">
+  <title>企析 · 经营问数决策智能体</title>
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">企</span>
+      <div>
+        <strong>企析</strong>
+        <small>经营问数决策智能体</small>
+      </div>
+    </div>
+    <div class="top-status">
+      <span><i class="status-dot"></i>只读数据库</span>
+      <span>本地规则引擎</span>
+    </div>
+  </header>
+
   <main>
-    <span class="tag">第 7 天 · 后端运行入口</span>
-    <h1>企析经营问数决策智能体</h1>
-    <p>后端已可运行。完整问数与图表界面将在后续开发阶段加入。</p>
-    <h2>接口</h2>
-    <ul>
-      <li><a href="/api/health">/api/health</a>：健康检查</li>
-      <li><a href="/api/dictionary">/api/dictionary</a>：数据字典</li>
-      <li><a href="/api/examples">/api/examples</a>：示例问题</li>
-      <li><code>POST /api/chat</code>：自然语言问数</li>
-    </ul>
-    <h2>安全边界</h2>
-    <p>数据库以只读方式连接，生成SQL必须通过SELECT/WITH白名单。</p>
+    <section class="page-heading">
+      <div>
+        <span class="eyebrow">经营驾驶舱</span>
+        <h1>让业务问题直接抵达可复核的数据答案</h1>
+        <p>自然语言问数、指标解释、自动图表与经营建议，全部基于只读经营库执行。</p>
+      </div>
+      <button class="primary-button" type="button" id="focus-input">开始问数</button>
+    </section>
+
+    <section class="kpi-band" aria-label="经营关键指标">
+      <article class="kpi-item">
+        <div class="kpi-head"><span>本季销售额</span><b>¥</b></div>
+        <strong id="kpi-revenue">--</strong>
+        <small id="kpi-growth">加载中</small>
+      </article>
+      <article class="kpi-item">
+        <div class="kpi-head"><span>综合毛利率</span><b>%</b></div>
+        <strong id="kpi-margin">--</strong>
+        <small>销售额与毛利额来自订单明细</small>
+      </article>
+      <article class="kpi-item">
+        <div class="kpi-head"><span>活跃客户</span><b>人</b></div>
+        <strong id="kpi-customers">--</strong>
+        <small>统计期内产生订单的去重客户</small>
+      </article>
+      <article class="kpi-item attention">
+        <div class="kpi-head"><span>低库存 SKU</span><b>!</b></div>
+        <strong id="kpi-risk">--</strong>
+        <small>最新快照库存低于补货点</small>
+      </article>
+    </section>
+
+    <section class="conversation-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="panel-kicker">ASK IN CHINESE</span>
+          <h2>经营问数</h2>
+        </div>
+        <span class="ready-state" id="conversation-state"><i class="status-dot"></i>就绪</span>
+      </div>
+      <div class="message-list" id="message-list" aria-live="polite">
+        <article class="message assistant-message">
+          <span class="avatar">析</span>
+          <div class="message-body">
+            <div class="message-meta">企析智能体 <span>刚刚</span></div>
+            <p>你好，我可以查询销售、毛利、客户、库存和渠道数据。请直接输入业务问题，我会返回数据答案、图表与建议。</p>
+          </div>
+        </article>
+      </div>
+      <div class="composer-wrap">
+        <div class="composer">
+          <textarea id="question-input" rows="2" maxlength="500" placeholder="例如：2026年Q2华东区销售额最高的3个品类"></textarea>
+          <div class="composer-footer">
+            <span><kbd>Enter</kbd> 发送　<kbd>Shift</kbd>+<kbd>Enter</kbd> 换行</span>
+            <button type="button" id="send-button">发送</button>
+          </div>
+        </div>
+        <div class="quick-prompts" id="quick-prompts"></div>
+      </div>
+    </section>
+
+    <section class="result-section">
+      <div class="result-toolbar">
+        <div>
+          <span class="panel-kicker">QUERY RESULT</span>
+          <h2>查询结果</h2>
+        </div>
+        <span class="result-meta" id="result-meta">尚未执行</span>
+      </div>
+      <div class="result-layout">
+        <div class="chart-panel">
+          <div class="chart-header">
+            <h3 id="chart-title">等待查询结果</h3>
+            <span id="chart-unit"></span>
+          </div>
+          <div class="chart-body" id="chart-body">
+            <div class="empty-state">图表将在查询后自动生成</div>
+          </div>
+        </div>
+        <div class="table-panel">
+          <div class="chart-header">
+            <h3>明细数据</h3>
+            <span id="table-count">0 行</span>
+          </div>
+          <div class="table-scroll" id="table-body">
+            <div class="empty-state">暂无明细</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>AI生成分析，关键经营决策请人工复核。</span>
+      <span>只读数据库 · 参数化SQL · 证据后续增强</span>
+    </footer>
   </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/app.js"></script>
 </body>
 </html>
 

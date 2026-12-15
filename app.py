@@ -61,6 +61,9 @@ class RequestHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/dictionary":
             self._json(self.application.repository.data_dictionary())
             return
+        if parsed.path == "/api/overview":
+            self._json(self.application.repository.overview())
+            return
         if parsed.path == "/api/examples":
             self._json(self.application.agent.examples())
             return

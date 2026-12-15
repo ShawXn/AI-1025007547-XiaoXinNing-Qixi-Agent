@@ -70,6 +70,12 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(len(payload["tables"]), 8)
         self.assertIn("毛利率", payload["metrics"])
 
+    def test_overview(self) -> None:
+        status, payload, _ = self.get("/api/overview")
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["period"]["label"], "2026年Q2")
+        self.assertEqual(payload["kpis"]["risk_skus"], 3)
+
     def test_examples(self) -> None:
         status, payload, _ = self.get("/api/examples")
         self.assertEqual(status, 200)
@@ -130,8 +136,20 @@ class ApiTests(unittest.TestCase):
     def test_root_page(self) -> None:
         status, payload, headers = self.get("/")
         self.assertEqual(status, 200)
-        self.assertIn("企析经营问数决策智能体", payload)
+        self.assertIn("经营问数决策智能体", payload)
+        self.assertIn('id="question-input"', payload)
+        self.assertIn('id="kpi-revenue"', payload)
         self.assertIn("text/html", headers["Content-Type"])
+
+    def test_frontend_assets(self) -> None:
+        css_status, css, css_headers = self.get("/styles.css")
+        js_status, js, js_headers = self.get("/app.js")
+        self.assertEqual(css_status, 200)
+        self.assertEqual(js_status, 200)
+        self.assertIn("text/css", css_headers["Content-Type"])
+        self.assertIn("javascript", js_headers["Content-Type"])
+        self.assertIn("--green", css)
+        self.assertIn("/api/chat", js)
 
 
 if __name__ == "__main__":

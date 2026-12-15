@@ -47,6 +47,15 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(dictionary["time_window"]["end"], "2026-06-30")
         self.assertIn("query_only=ON", dictionary["access"])
 
+    def test_overview_kpis(self) -> None:
+        overview = self.repository.overview()
+        self.assertEqual(overview["period"]["label"], "2026年Q2")
+        self.assertAlmostEqual(overview["kpis"]["revenue"], 377411.0, places=2)
+        self.assertAlmostEqual(overview["kpis"]["gross_margin"], 47.9, places=2)
+        self.assertEqual(overview["kpis"]["active_customers"], 264)
+        self.assertEqual(overview["kpis"]["risk_skus"], 3)
+        self.assertGreater(overview["kpis"]["revenue_growth"], 0)
+
     def test_customer_sample_is_masked(self) -> None:
         rows = self.repository.query(
             "SELECT customer_name_masked FROM customers ORDER BY customer_id LIMIT 3"
