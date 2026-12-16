@@ -54,6 +54,7 @@ class RequestHandler(BaseHTTPRequestHandler):
                     "status": "ok",
                     "service": "企析经营问数决策智能体",
                     "engine": "本地规则与参数化SQL",
+                    "llm_mode": "offline",
                     "read_only": True,
                 }
             )

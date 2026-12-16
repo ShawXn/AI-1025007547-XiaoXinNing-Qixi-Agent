@@ -62,6 +62,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(payload["status"], "ok")
         self.assertTrue(payload["read_only"])
+        self.assertEqual(payload["llm_mode"], "offline")
         self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
 
     def test_dictionary(self) -> None:
@@ -139,17 +140,27 @@ class ApiTests(unittest.TestCase):
         self.assertIn("经营问数决策智能体", payload)
         self.assertIn('id="question-input"', payload)
         self.assertIn('id="kpi-revenue"', payload)
+        self.assertIn('class="evidence-panel"', payload)
+        self.assertIn('id="dictionary-button"', payload)
+        self.assertIn('id="export-button"', payload)
+        self.assertIn('/vendor/lucide.min.js', payload)
         self.assertIn("text/html", headers["Content-Type"])
 
     def test_frontend_assets(self) -> None:
         css_status, css, css_headers = self.get("/styles.css")
         js_status, js, js_headers = self.get("/app.js")
+        vendor_status, vendor, vendor_headers = self.get("/vendor/lucide.min.js")
         self.assertEqual(css_status, 200)
         self.assertEqual(js_status, 200)
+        self.assertEqual(vendor_status, 200)
         self.assertIn("text/css", css_headers["Content-Type"])
         self.assertIn("javascript", js_headers["Content-Type"])
+        self.assertIn("javascript", vendor_headers["Content-Type"])
         self.assertIn("--green", css)
         self.assertIn("/api/chat", js)
+        self.assertIn("exportCsv", js)
+        self.assertIn("max-width: 540px", css)
+        self.assertGreater(len(vendor), 100000)
 
 
 if __name__ == "__main__":

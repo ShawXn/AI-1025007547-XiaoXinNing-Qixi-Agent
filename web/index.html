@@ -9,117 +9,264 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark">企</span>
+    <div class="brand-block">
+      <div class="brand-mark" aria-hidden="true">企</div>
       <div>
-        <strong>企析</strong>
-        <small>经营问数决策智能体</small>
+        <div class="brand-name">企析</div>
+        <div class="brand-subtitle">经营问数决策智能体</div>
       </div>
     </div>
-    <div class="top-status">
-      <span><i class="status-dot"></i>只读数据库</span>
-      <span>本地规则引擎</span>
+    <nav class="topnav" aria-label="主导航">
+      <button class="nav-item active" type="button">问数工作台</button>
+      <button class="nav-item" type="button" id="dictionary-button">数据字典</button>
+      <button class="nav-item" type="button" id="method-button">方法说明</button>
+    </nav>
+    <div class="top-actions">
+      <span class="status-chip"><span class="status-dot"></span>只读数据库</span>
+      <span class="mode-chip" id="mode-chip">本地规则引擎</span>
+      <button class="icon-button" type="button" id="help-button" title="使用边界" aria-label="使用边界">
+        <i data-lucide="circle-help"></i>
+      </button>
     </div>
   </header>
 
-  <main>
-    <section class="page-heading">
-      <div>
-        <span class="eyebrow">经营驾驶舱</span>
-        <h1>让业务问题直接抵达可复核的数据答案</h1>
-        <p>自然语言问数、指标解释、自动图表与经营建议，全部基于只读经营库执行。</p>
-      </div>
-      <button class="primary-button" type="button" id="focus-input">开始问数</button>
-    </section>
+  <div class="workspace">
+    <aside class="sidebar">
+      <button class="new-analysis" type="button" id="new-analysis">
+        <i data-lucide="plus"></i>
+        <span>新建分析</span>
+      </button>
 
-    <section class="kpi-band" aria-label="经营关键指标">
-      <article class="kpi-item">
-        <div class="kpi-head"><span>本季销售额</span><b>¥</b></div>
-        <strong id="kpi-revenue">--</strong>
-        <small id="kpi-growth">加载中</small>
-      </article>
-      <article class="kpi-item">
-        <div class="kpi-head"><span>综合毛利率</span><b>%</b></div>
-        <strong id="kpi-margin">--</strong>
-        <small>销售额与毛利额来自订单明细</small>
-      </article>
-      <article class="kpi-item">
-        <div class="kpi-head"><span>活跃客户</span><b>人</b></div>
-        <strong id="kpi-customers">--</strong>
-        <small>统计期内产生订单的去重客户</small>
-      </article>
-      <article class="kpi-item attention">
-        <div class="kpi-head"><span>低库存 SKU</span><b>!</b></div>
-        <strong id="kpi-risk">--</strong>
-        <small>最新快照库存低于补货点</small>
-      </article>
-    </section>
-
-    <section class="conversation-panel">
-      <div class="panel-heading">
-        <div>
-          <span class="panel-kicker">ASK IN CHINESE</span>
-          <h2>经营问数</h2>
+      <section class="sidebar-section">
+        <div class="section-label">推荐问题</div>
+        <div class="example-list" id="example-list">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+          <div class="skeleton-line"></div>
         </div>
-        <span class="ready-state" id="conversation-state"><i class="status-dot"></i>就绪</span>
-      </div>
-      <div class="message-list" id="message-list" aria-live="polite">
-        <article class="message assistant-message">
-          <span class="avatar">析</span>
-          <div class="message-body">
-            <div class="message-meta">企析智能体 <span>刚刚</span></div>
-            <p>你好，我可以查询销售、毛利、客户、库存和渠道数据。请直接输入业务问题，我会返回数据答案、图表与建议。</p>
+      </section>
+
+      <section class="sidebar-section">
+        <div class="section-label">可信数据底座</div>
+        <div class="source-summary">
+          <div class="source-icon"><i data-lucide="database"></i></div>
+          <div>
+            <strong>SMART_RETAIL</strong>
+            <span>仿真零售经营库</span>
           </div>
+        </div>
+        <dl class="source-stats">
+          <div><dt>统计期</dt><dd id="source-period">加载中</dd></div>
+          <div><dt>数据集</dt><dd>6 张主题表</dd></div>
+          <div><dt>隐私</dt><dd>客户字段已掩码</dd></div>
+        </dl>
+      </section>
+
+      <section class="sidebar-section guardrails">
+        <div class="section-label">执行护栏</div>
+        <ul>
+          <li><i data-lucide="shield-check"></i><span>SQLite 只读连接</span></li>
+          <li><i data-lucide="scan-search"></i><span>数字来自真实查询</span></li>
+          <li><i data-lucide="file-check-2"></i><span>关键决策人工复核</span></li>
+        </ul>
+      </section>
+    </aside>
+
+    <main class="main-content">
+      <section class="page-heading">
+        <div>
+          <div class="eyebrow">经营驾驶舱</div>
+          <h1>让业务问题直接抵达可复核的数据答案</h1>
+          <p>自然语言问数、口径解释、自动图表与情景推演，全部基于只读经营库执行。</p>
+        </div>
+        <div class="heading-actions">
+          <button class="secondary-button" type="button" id="refresh-overview">
+            <i data-lucide="refresh-cw"></i>
+            刷新概览
+          </button>
+          <button class="primary-button" type="button" id="focus-input">
+            <i data-lucide="message-square"></i>
+            开始问数
+          </button>
+        </div>
+      </section>
+
+      <section class="kpi-band" aria-label="经营关键指标">
+        <article class="kpi-item">
+          <div class="kpi-head">
+            <span>本季销售额</span>
+            <i data-lucide="badge-yen"></i>
+          </div>
+          <strong id="kpi-revenue">--</strong>
+          <small id="kpi-growth">加载中</small>
         </article>
-      </div>
-      <div class="composer-wrap">
-        <div class="composer">
-          <textarea id="question-input" rows="2" maxlength="500" placeholder="例如：2026年Q2华东区销售额最高的3个品类"></textarea>
-          <div class="composer-footer">
-            <span><kbd>Enter</kbd> 发送　<kbd>Shift</kbd>+<kbd>Enter</kbd> 换行</span>
-            <button type="button" id="send-button">发送</button>
+        <article class="kpi-item">
+          <div class="kpi-head">
+            <span>综合毛利率</span>
+            <i data-lucide="percent"></i>
           </div>
-        </div>
-        <div class="quick-prompts" id="quick-prompts"></div>
-      </div>
-    </section>
+          <strong id="kpi-margin">--</strong>
+          <small>销售额与毛利额均来自订单明细</small>
+        </article>
+        <article class="kpi-item">
+          <div class="kpi-head">
+            <span>活跃客户</span>
+            <i data-lucide="users"></i>
+          </div>
+          <strong id="kpi-customers">--</strong>
+          <small>统计期内产生有效订单的去重客户</small>
+        </article>
+        <article class="kpi-item attention">
+          <div class="kpi-head">
+            <span>低库存 SKU</span>
+            <i data-lucide="package-search"></i>
+          </div>
+          <strong id="kpi-risk">--</strong>
+          <small>最新快照库存低于补货点</small>
+        </article>
+      </section>
 
-    <section class="result-section">
-      <div class="result-toolbar">
-        <div>
-          <span class="panel-kicker">QUERY RESULT</span>
-          <h2>查询结果</h2>
-        </div>
-        <span class="result-meta" id="result-meta">尚未执行</span>
-      </div>
-      <div class="result-layout">
-        <div class="chart-panel">
-          <div class="chart-header">
-            <h3 id="chart-title">等待查询结果</h3>
-            <span id="chart-unit"></span>
+      <div class="work-grid">
+        <section class="conversation-panel">
+          <div class="panel-heading">
+            <div>
+              <span class="panel-kicker">ASK IN CHINESE</span>
+              <h2>经营问数</h2>
+            </div>
+            <span class="conversation-state" id="conversation-state">
+              <span class="status-dot"></span>就绪
+            </span>
           </div>
-          <div class="chart-body" id="chart-body">
-            <div class="empty-state">图表将在查询后自动生成</div>
-          </div>
-        </div>
-        <div class="table-panel">
-          <div class="chart-header">
-            <h3>明细数据</h3>
-            <span id="table-count">0 行</span>
-          </div>
-          <div class="table-scroll" id="table-body">
-            <div class="empty-state">暂无明细</div>
-          </div>
-        </div>
-      </div>
-    </section>
 
-    <footer>
-      <span>AI生成分析，关键经营决策请人工复核。</span>
-      <span>只读数据库 · 参数化SQL · 证据后续增强</span>
-    </footer>
-  </main>
-  <div class="toast" id="toast" role="status"></div>
+          <div class="message-list" id="message-list" aria-live="polite">
+            <article class="message assistant-message">
+              <div class="message-avatar assistant-avatar"><i data-lucide="sparkles"></i></div>
+              <div class="message-body">
+                <div class="message-meta">企析智能体 <span>刚刚</span></div>
+                <p>你好，我可以从只读经营库中查询销售、毛利、客户、库存和渠道数据。请直接输入业务问题，我会展示查询过程、证据与分析结论。</p>
+              </div>
+            </article>
+          </div>
+
+          <div class="composer-wrap">
+            <div class="composer">
+              <textarea id="question-input" rows="2" maxlength="500" placeholder="例如：2026年Q2华东区销售额最高的3个品类"></textarea>
+              <div class="composer-footer">
+                <div class="composer-hint"><kbd>Enter</kbd> 发送　<kbd>Shift</kbd>+<kbd>Enter</kbd> 换行</div>
+                <button class="send-button" type="button" id="send-button" title="发送问题" aria-label="发送问题">
+                  <i data-lucide="arrow-up"></i>
+                </button>
+              </div>
+            </div>
+            <div class="quick-prompts" id="quick-prompts"></div>
+          </div>
+        </section>
+
+        <aside class="evidence-panel">
+          <div class="panel-heading evidence-heading">
+            <div>
+              <span class="panel-kicker">EVIDENCE CHAIN</span>
+              <h2>证据与决策</h2>
+            </div>
+            <span class="confidence-badge" id="confidence-badge">--</span>
+          </div>
+
+          <div class="result-summary" id="result-summary">
+            <div class="summary-icon"><i data-lucide="scan-text"></i></div>
+            <p>提交问题后，这里会展示指标口径、安全校验、SQL 证据和可执行建议。</p>
+          </div>
+
+          <div class="uncertainty-panel" id="uncertainty-panel" hidden></div>
+
+          <div class="segmented-control" role="tablist" aria-label="证据类型">
+            <button class="segment active" type="button" data-tab="metric">口径</button>
+            <button class="segment" type="button" data-tab="sql">SQL</button>
+            <button class="segment" type="button" data-tab="trace">轨迹</button>
+          </div>
+
+          <div class="evidence-content" id="evidence-content">
+            <div class="empty-evidence">
+              <i data-lucide="waypoints"></i>
+              <span>等待执行记录</span>
+            </div>
+          </div>
+
+          <div class="suggestion-block">
+            <div class="suggestion-heading">
+              <i data-lucide="lightbulb"></i>
+              <span>决策建议</span>
+            </div>
+            <div id="suggestion-list" class="suggestion-list">
+              <p>建议将在结果校验通过后生成。</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <section class="result-section">
+        <div class="result-toolbar">
+          <div>
+            <span class="panel-kicker">QUERY RESULT</span>
+            <h2>查询结果</h2>
+          </div>
+          <div class="result-actions">
+            <span class="result-meta" id="result-meta">尚未执行</span>
+            <button class="secondary-button compact" type="button" id="export-button" disabled>
+              <i data-lucide="download"></i>
+              导出 CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="result-layout">
+          <div class="chart-panel">
+            <div class="chart-header">
+              <h3 id="chart-title">等待查询结果</h3>
+              <span id="chart-unit"></span>
+            </div>
+            <div class="chart-body" id="chart-body">
+              <div class="empty-chart">
+                <i data-lucide="chart-no-axes-combined"></i>
+                <span>图表将在查询后自动生成</span>
+              </div>
+            </div>
+          </div>
+          <div class="table-panel">
+            <div class="chart-header">
+              <h3>明细数据</h3>
+              <span id="table-count">0 行</span>
+            </div>
+            <div class="table-scroll" id="table-body">
+              <div class="empty-table">暂无明细</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <span>AI 生成分析，关键经营决策请人工复核。</span>
+        <span>数据只读 · 操作留痕 · 口径可查</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="drawer" id="info-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <span class="panel-kicker">SYSTEM CONTEXT</span>
+        <h2 id="drawer-title">数据字典</h2>
+      </div>
+      <button class="icon-button" type="button" id="drawer-close" title="关闭" aria-label="关闭">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="drawer-content" id="drawer-content"></div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/vendor/lucide.min.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
