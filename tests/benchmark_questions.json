@@ -1,0 +1,23 @@
+[
+  {"id": "Q01", "scene": "ranking", "question": "2026年Q2华东区销售额最高的3个品类", "expected_status": "ok"},
+  {"id": "Q02", "scene": "margin_decline", "question": "2026年Q1华东区各类产品毛利下滑最快", "expected_status": "ok"},
+  {"id": "Q03", "scene": "inventory", "question": "2026年Q2库存低于安全线且周转风险最高的产品", "expected_status": "ok"},
+  {"id": "Q04", "scene": "customer", "question": "2026年Q2复购率最高的客户层级", "expected_status": "ok"},
+  {"id": "Q05", "scene": "product_summary", "question": "2026年Q2降噪耳机 Lite的毛利率", "expected_status": "ok"},
+  {"id": "Q06", "scene": "ranking", "question": "2026年Q2各区域销售额与毛利率", "expected_status": "ok"},
+  {"id": "Q07", "scene": "summary", "question": "2026年Q1华南区订单数", "expected_status": "ok"},
+  {"id": "Q08", "scene": "summary", "question": "2026年Q1全国毛利率", "expected_status": "ok"},
+  {"id": "Q09", "scene": "summary", "question": "2026年Q2办公用品平均折扣率", "expected_status": "ok"},
+  {"id": "Q10", "scene": "trend", "question": "2025年各月销售额趋势", "expected_status": "ok"},
+  {"id": "Q11", "scene": "summary", "question": "2026年Q2数码配件毛利率", "expected_status": "ok"},
+  {"id": "Q12", "scene": "inventory", "question": "2026年Q1库存低于补货点的3个SKU", "expected_status": "ok"},
+  {"id": "Q13", "scene": "customer", "question": "2026年Q2企业客户的销售额和复购率", "expected_status": "ok"},
+  {"id": "Q14", "scene": "ranking", "question": "2026年Q2各区域客单价排名", "expected_status": "ok"},
+  {"id": "Q15", "scene": "summary_compare", "question": "2026年Q1西南区销售额与去年同比", "expected_status": "ok"},
+  {"id": "Q16", "scene": "ranking", "question": "2026年Q2华北区销售额最高的3个品类", "expected_status": "ok"},
+  {"id": "Q17", "scene": "ranking", "question": "2026年Q2各渠道销售额和毛利率", "expected_status": "ok"},
+  {"id": "Q18", "scene": "summary", "question": "2026年Q2食品饮料销售额", "expected_status": "ok"},
+  {"id": "Q19", "scene": "margin_decline", "question": "2026年Q1全国各类产品毛利下降最快", "expected_status": "ok"},
+  {"id": "Q20", "scene": "ranking", "question": "2026年Q2销量最高的3个品类", "expected_status": "ok"}
+]
+

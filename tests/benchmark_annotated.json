@@ -1,0 +1,606 @@
+[
+  {
+    "id": "Q01",
+    "scene": "ranking",
+    "question": "2026年Q2华东区销售额最高的3个品类",
+    "expected_status": "ok",
+    "reference_sql": "SELECT\n    c.category_name AS \"品类\",\n    ROUND(SUM(oi.gross_revenue), 2) AS \"销售额\", ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2) AS \"毛利率%\", COUNT(DISTINCT o.order_id) AS \"订单数\"\nFROM orders o\n\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\nWHERE o.order_date BETWEEN ? AND ? AND r.region_name = ?\nGROUP BY c.category_name\nORDER BY \"销售额\" DESC\nLIMIT 3",
+    "reference_params": [
+      "2026-04-01",
+      "2026-06-30",
+      "华东"
+    ],
+    "expected_columns": [
+      "品类",
+      "销售额",
+      "毛利率%",
+      "订单数"
+    ],
+    "expected_row_count": 3,
+    "expected_first_row": {
+      "品类": "数码配件",
+      "销售额": 42411.54,
+      "毛利率%": 46.42,
+      "订单数": 55
+    },
+    "metric_definition": "销售额为订单明细实收金额之和，已扣除折扣。"
+  },
+  {
+    "id": "Q02",
+    "scene": "margin_decline",
+    "question": "2026年Q1华东区各类产品毛利下滑最快",
+    "expected_status": "ok",
+    "reference_sql": "WITH current_period AS (\n    SELECT\n        p.product_name AS dimension_name,\n        SUM(oi.gross_revenue) AS revenue,\n        SUM(oi.gross_profit) AS gross_profit\n    FROM orders o\n    \n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\n    WHERE o.order_date BETWEEN ? AND ? AND r.region_name = ?\n    GROUP BY p.product_name\n),\nprevious_period AS (\n    SELECT\n        p.product_name AS dimension_name,\n        SUM(oi.gross_revenue) AS revenue,\n        SUM(oi.gross_profit) AS gross_profit\n    FROM orders o\n    \n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\n    WHERE o.order_date BETWEEN ? AND ? AND r.region_name = ?\n    GROUP BY p.product_name\n)\nSELECT\n    c.dimension_name AS \"商品\",\n    ROUND(p.gross_profit / NULLIF(p.revenue, 0) * 100, 2) AS \"对比期毛利率%\",\n    ROUND(c.gross_profit / NULLIF(c.revenue, 0) * 100, 2) AS \"本期毛利率%\",\n    ROUND(\n        c.gross_profit / NULLIF(c.revenue, 0) * 100\n        - p.gross_profit / NULLIF(p.revenue, 0) * 100,\n        2\n    ) AS \"毛利率变化pp\",\n    ROUND(c.gross_profit - p.gross_profit, 2) AS \"毛利额变化\",\n    ROUND(c.revenue, 2) AS \"本期销售额\"\nFROM current_period c\nJOIN previous_period p ON p.dimension_name = c.dimension_name\nORDER BY \"毛利率变化pp\" ASC\nLIMIT 5",
+    "reference_params": [
+      "2026-01-01",
+      "2026-03-31",
+      "华东",
+      "2025-10-01",
+      "2025-12-31",
+      "华东"
+    ],
+    "expected_columns": [
+      "商品",
+      "对比期毛利率%",
+      "本期毛利率%",
+      "毛利率变化pp",
+      "毛利额变化",
+      "本期销售额"
+    ],
+    "expected_row_count": 5,
+    "expected_first_row": {
+      "商品": "便携标签机",
+      "对比期毛利率%": 45.44,
+      "本期毛利率%": 44.32,
+      "毛利率变化pp": -1.12,
+      "毛利额变化": -2139.02,
+      "本期销售额": 9245.08
+    },
+    "metric_definition": "毛利率变化为两个等长期间毛利率之差，单位为百分点。"
+  },
+  {
+    "id": "Q03",
+    "scene": "inventory",
+    "question": "2026年Q2库存低于安全线且周转风险最高的产品",
+    "expected_status": "ok",
+    "reference_sql": "WITH latest AS (\n    SELECT MAX(snapshot_date) AS snapshot_date\n    FROM inventory_snapshots\n    WHERE snapshot_date <= ?\n),\nstock AS (\n    SELECT\n        i.product_id,\n        SUM(i.stock_qty) AS stock_qty,\n        SUM(i.reorder_point) AS reorder_point,\n        SUM(i.in_transit_qty) AS in_transit_qty\n    FROM inventory_snapshots i\n    JOIN latest l ON l.snapshot_date = i.snapshot_date\n    GROUP BY i.product_id\n),\nsales AS (\n    SELECT\n        oi.product_id,\n        SUM(oi.quantity) AS sold_qty,\n        SUM(oi.gross_revenue) AS revenue\n    FROM orders o\n    \n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\n    WHERE o.order_date BETWEEN ? AND ?\n    GROUP BY oi.product_id\n)\nSELECT\n    p.product_name AS \"商品\",\n    p.sku AS \"SKU\",\n    s.stock_qty AS \"当前库存\",\n    s.reorder_point AS \"补货点\",\n    ROUND(s.stock_qty * 100.0 / NULLIF(s.reorder_point, 0), 1) AS \"库存/补货点%\",\n    ROUND(s.stock_qty / NULLIF(COALESCE(sa.sold_qty, 0) * 1.0 / 91, 0), 1) AS \"库存覆盖天数\",\n    s.in_transit_qty AS \"在途库存\",\n    COALESCE(sa.sold_qty, 0) AS \"期间销量\"\nFROM stock s\nJOIN products p ON p.product_id = s.product_id\nLEFT JOIN sales sa ON sa.product_id = s.product_id\nWHERE s.stock_qty < s.reorder_point\n   OR s.stock_qty / NULLIF(COALESCE(sa.sold_qty, 0) * 1.0 / 91, 0) < 14\nORDER BY \"库存/补货点%\" ASC, \"库存覆盖天数\" ASC\nLIMIT 5",
+    "reference_params": [
+      "2026-06-30",
+      "2026-04-01",
+      "2026-06-30"
+    ],
+    "expected_columns": [
+      "商品",
+      "SKU",
+      "当前库存",
+      "补货点",
+      "库存/补货点%",
+      "库存覆盖天数",
+      "在途库存",
+      "期间销量"
+    ],
+    "expected_row_count": 3,
+    "expected_first_row": {
+      "商品": "坚果能量组合",
+      "SKU": "SKU-FD-002",
+      "当前库存": 132,
+      "补货点": 219,
+      "库存/补货点%": 60.3,
+      "库存覆盖天数": 84.0,
+      "在途库存": 80,
+      "期间销量": 143
+    },
+    "metric_definition": "库存覆盖天数 = 当前库存 / 期间日均销量；低于补货点或覆盖不足14天判为风险。"
+  },
+  {
+    "id": "Q04",
+    "scene": "customer",
+    "question": "2026年Q2复购率最高的客户层级",
+    "expected_status": "ok",
+    "reference_sql": "WITH customer_orders AS (\n    SELECT\n        cu.customer_id,\n        cu.customer_tier,\n        COUNT(DISTINCT o.order_id) AS order_count,\n        SUM(oi.gross_revenue) AS revenue,\n        SUM(oi.gross_profit) AS gross_profit\n    FROM orders o\n    \n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\n    WHERE o.order_date BETWEEN ? AND ?\n    GROUP BY cu.customer_id, cu.customer_tier\n)\nSELECT\n    customer_tier AS \"客户层级\",\n    COUNT(*) AS \"活跃客户数\",\n    SUM(order_count) AS \"订单数\",\n    ROUND(SUM(revenue), 2) AS \"销售额\",\n    ROUND(SUM(revenue) / NULLIF(COUNT(*), 0), 2) AS \"客户平均贡献\",\n    ROUND(SUM(CASE WHEN order_count > 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS \"复购率%\",\n    ROUND(SUM(gross_profit) / NULLIF(SUM(revenue), 0) * 100, 2) AS \"毛利率%\"\nFROM customer_orders\nGROUP BY customer_tier\nORDER BY \"复购率%\" DESC\nLIMIT 5",
+    "reference_params": [
+      "2026-04-01",
+      "2026-06-30"
+    ],
+    "expected_columns": [
+      "客户层级",
+      "活跃客户数",
+      "订单数",
+      "销售额",
+      "客户平均贡献",
+      "复购率%",
+      "毛利率%"
+    ],
+    "expected_row_count": 4,
+    "expected_first_row": {
+      "客户层级": "银卡会员",
+      "活跃客户数": 64,
+      "订单数": 116,
+      "销售额": 89170.25,
+      "客户平均贡献": 1393.29,
+      "复购率%": 57.81,
+      "毛利率%": 48.21
+    },
+    "metric_definition": "复购率为统计期内下单次数大于1的客户数除以活跃客户数。"
+  },
+  {
+    "id": "Q05",
+    "scene": "product_summary",
+    "question": "2026年Q2降噪耳机 Lite的毛利率",
+    "expected_status": "ok",
+    "reference_sql": "SELECT\n    ROUND(SUM(oi.gross_revenue), 2) AS \"销售额\",\n    ROUND(SUM(oi.gross_profit), 2) AS \"毛利额\",\n    ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2) AS \"毛利率%\",\n    COUNT(DISTINCT o.order_id) AS \"订单数\",\n    COUNT(DISTINCT o.customer_id) AS \"活跃客户数\",\n    ROUND(SUM(oi.gross_revenue) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS \"客单价\",\n    SUM(oi.quantity) AS \"销量\"\nFROM orders o\n\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\nWHERE o.order_date BETWEEN ? AND ? AND p.product_name = ?",
+    "reference_params": [
+      "2026-04-01",
+      "2026-06-30",
+      "降噪耳机 Lite"
+    ],
+    "expected_columns": [
+      "销售额",
+      "毛利额",
+      "毛利率%",
+      "订单数",
+      "活跃客户数",
+      "客单价",
+      "销量"
+    ],
+    "expected_row_count": 1,
+    "expected_first_row": {
+      "销售额": 77300.09,
+      "毛利额": 35446.53,
+      "毛利率%": 45.86,
+      "订单数": 87,
+      "活跃客户数": 75,
+      "客单价": 888.51,
+      "销量": 161
+    },
+    "metric_definition": "经营概览对订单明细进行去重订单计数，并分别汇总实收金额、毛利和销量。"
+  },
+  {
+    "id": "Q06",
+    "scene": "ranking",
+    "question": "2026年Q2各区域销售额与毛利率",
+    "expected_status": "ok",
+    "reference_sql": "SELECT\n    r.region_name AS \"区域\",\n    ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2) AS \"毛利率\", ROUND(SUM(oi.gross_revenue), 2) AS \"销售额\", COUNT(DISTINCT o.order_id) AS \"订单数\"\nFROM orders o\n\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\nWHERE o.order_date BETWEEN ? AND ?\nGROUP BY r.region_name\nORDER BY \"毛利率\" DESC\nLIMIT 5",
+    "reference_params": [
+      "2026-04-01",
+      "2026-06-30"
+    ],
+    "expected_columns": [
+      "区域",
+      "毛利率",
+      "销售额",
+      "订单数"
+    ],
+    "expected_row_count": 4,
+    "expected_first_row": {
+      "区域": "华北",
+      "毛利率": 48.23,
+      "销售额": 106548.75,
+      "订单数": 143
+    },
+    "metric_definition": "毛利率为毛利额除以销售额。"
+  },
+  {
+    "id": "Q07",
+    "scene": "summary",
+    "question": "2026年Q1华南区订单数",
+    "expected_status": "ok",
+    "reference_sql": "SELECT\n    ROUND(SUM(oi.gross_revenue), 2) AS \"销售额\",\n    ROUND(SUM(oi.gross_profit), 2) AS \"毛利额\",\n    ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2) AS \"毛利率%\",\n    COUNT(DISTINCT o.order_id) AS \"订单数\",\n    COUNT(DISTINCT o.customer_id) AS \"活跃客户数\",\n    ROUND(SUM(oi.gross_revenue) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS \"客单价\",\n    SUM(oi.quantity) AS \"销量\"\nFROM orders o\n\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\nWHERE o.order_date BETWEEN ? AND ? AND r.region_name = ?",
+    "reference_params": [
+      "2026-01-01",
+      "2026-03-31",
+      "华南"
+    ],
+    "expected_columns": [
+      "销售额",
+      "毛利额",
+      "毛利率%",
+      "订单数",
+      "活跃客户数",
+      "客单价",
+      "销量"
+    ],
+    "expected_row_count": 1,
+    "expected_first_row": {
+      "销售额": 78777.03,
+      "毛利额": 37914.34,
+      "毛利率%": 48.13,
+      "订单数": 101,
+      "活跃客户数": 62,
+      "客单价": 779.97,
+      "销量": 377
+    },
+    "metric_definition": "经营概览对订单明细进行去重订单计数，并分别汇总实收金额、毛利和销量。"
+  },
+  {
+    "id": "Q08",
+    "scene": "summary",
+    "question": "2026年Q1全国毛利率",
+    "expected_status": "ok",
+    "reference_sql": "SELECT\n    ROUND(SUM(oi.gross_revenue), 2) AS \"销售额\",\n    ROUND(SUM(oi.gross_profit), 2) AS \"毛利额\",\n    ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2) AS \"毛利率%\",\n    COUNT(DISTINCT o.order_id) AS \"订单数\",\n    COUNT(DISTINCT o.customer_id) AS \"活跃客户数\",\n    ROUND(SUM(oi.gross_revenue) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS \"客单价\",\n    SUM(oi.quantity) AS \"销量\"\nFROM orders o\n\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\nWHERE o.order_date BETWEEN ? AND ?",
+    "reference_params": [
+      "2026-01-01",
+      "2026-03-31"
+    ],
+    "expected_columns": [
+      "销售额",
+      "毛利额",
+      "毛利率%",
+      "订单数",
+      "活跃客户数",
+      "客单价",
+      "销量"
+    ],
+    "expected_row_count": 1,
+    "expected_first_row": {
+      "销售额": 267499.72,
+      "毛利额": 128345.71,
+      "毛利率%": 47.98,
+      "订单数": 366,
+      "活跃客户数": 224,
+      "客单价": 730.87,
+      "销量": 1273
+    },
+    "metric_definition": "经营概览对订单明细进行去重订单计数，并分别汇总实收金额、毛利和销量。"
+  },
+  {
+    "id": "Q09",
+    "scene": "summary",
+    "question": "2026年Q2办公用品平均折扣率",
+    "expected_status": "ok",
+    "reference_sql": "SELECT\n    ROUND(SUM(oi.gross_revenue), 2) AS \"销售额\",\n    ROUND(SUM(oi.gross_profit), 2) AS \"毛利额\",\n    ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2) AS \"毛利率%\",\n    COUNT(DISTINCT o.order_id) AS \"订单数\",\n    COUNT(DISTINCT o.customer_id) AS \"活跃客户数\",\n    ROUND(SUM(oi.gross_revenue) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS \"客单价\",\n    SUM(oi.quantity) AS \"销量\"\nFROM orders o\n\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\nWHERE o.order_date BETWEEN ? AND ? AND c.category_name = ?",
+    "reference_params": [
+      "2026-04-01",
+      "2026-06-30",
+      "办公用品"
+    ],
+    "expected_columns": [
+      "销售额",
+      "毛利额",
+      "毛利率%",
+      "订单数",
+      "活跃客户数",
+      "客单价",
+      "销量"
+    ],
+    "expected_row_count": 1,
+    "expected_first_row": {
+      "销售额": 85779.08,
+      "毛利额": 39767.08,
+      "毛利率%": 46.36,
+      "订单数": 219,
+      "活跃客户数": 160,
+      "客单价": 391.69,
+      "销量": 426
+    },
+    "metric_definition": "经营概览对订单明细进行去重订单计数，并分别汇总实收金额、毛利和销量。"
+  },
+  {
+    "id": "Q10",
+    "scene": "trend",
+    "question": "2025年各月销售额趋势",
+    "expected_status": "ok",
+    "reference_sql": "SELECT\n    strftime('%Y-%m', o.order_date) AS \"月份\",\n    ROUND(SUM(oi.gross_revenue), 2) AS \"销售额\",\n    ROUND(SUM(oi.gross_profit), 2) AS \"毛利额\",\n    ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2) AS \"毛利率%\"\nFROM orders o\n\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\nWHERE o.order_date BETWEEN ? AND ?\nGROUP BY strftime('%Y-%m', o.order_date)\nORDER BY \"月份\"\nLIMIT 24",
+    "reference_params": [
+      "2025-01-01",
+      "2025-12-31"
+    ],
+    "expected_columns": [
+      "月份",
+      "销售额",
+      "毛利额",
+      "毛利率%"
+    ],
+    "expected_row_count": 12,
+    "expected_first_row": {
+      "月份": "2025-01",
+      "销售额": 78091.41,
+      "毛利额": 37279.87,
+      "毛利率%": 47.74
+    },
+    "metric_definition": "月度销售额为订单明细实收金额之和；毛利率为毛利额除以销售额。"
+  },
+  {
+    "id": "Q11",
+    "scene": "summary",
+    "question": "2026年Q2数码配件毛利率",
+    "expected_status": "ok",
+    "reference_sql": "SELECT\n    ROUND(SUM(oi.gross_revenue), 2) AS \"销售额\",\n    ROUND(SUM(oi.gross_profit), 2) AS \"毛利额\",\n    ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2) AS \"毛利率%\",\n    COUNT(DISTINCT o.order_id) AS \"订单数\",\n    COUNT(DISTINCT o.customer_id) AS \"活跃客户数\",\n    ROUND(SUM(oi.gross_revenue) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS \"客单价\",\n    SUM(oi.quantity) AS \"销量\"\nFROM orders o\n\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\nWHERE o.order_date BETWEEN ? AND ? AND c.category_name = ?",
+    "reference_params": [
+      "2026-04-01",
+      "2026-06-30",
+      "数码配件"
+    ],
+    "expected_columns": [
+      "销售额",
+      "毛利额",
+      "毛利率%",
+      "订单数",
+      "活跃客户数",
+      "客单价",
+      "销量"
+    ],
+    "expected_row_count": 1,
+    "expected_first_row": {
+      "销售额": 164151.89,
+      "毛利额": 76177.74,
+      "毛利率%": 46.41,
+      "订单数": 227,
+      "活跃客户数": 169,
+      "客单价": 723.14,
+      "销量": 475
+    },
+    "metric_definition": "经营概览对订单明细进行去重订单计数，并分别汇总实收金额、毛利和销量。"
+  },
+  {
+    "id": "Q12",
+    "scene": "inventory",
+    "question": "2026年Q1库存低于补货点的3个SKU",
+    "expected_status": "ok",
+    "reference_sql": "WITH latest AS (\n    SELECT MAX(snapshot_date) AS snapshot_date\n    FROM inventory_snapshots\n    WHERE snapshot_date <= ?\n),\nstock AS (\n    SELECT\n        i.product_id,\n        SUM(i.stock_qty) AS stock_qty,\n        SUM(i.reorder_point) AS reorder_point,\n        SUM(i.in_transit_qty) AS in_transit_qty\n    FROM inventory_snapshots i\n    JOIN latest l ON l.snapshot_date = i.snapshot_date\n    GROUP BY i.product_id\n),\nsales AS (\n    SELECT\n        oi.product_id,\n        SUM(oi.quantity) AS sold_qty,\n        SUM(oi.gross_revenue) AS revenue\n    FROM orders o\n    \n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\n    WHERE o.order_date BETWEEN ? AND ?\n    GROUP BY oi.product_id\n)\nSELECT\n    p.product_name AS \"商品\",\n    p.sku AS \"SKU\",\n    s.stock_qty AS \"当前库存\",\n    s.reorder_point AS \"补货点\",\n    ROUND(s.stock_qty * 100.0 / NULLIF(s.reorder_point, 0), 1) AS \"库存/补货点%\",\n    ROUND(s.stock_qty / NULLIF(COALESCE(sa.sold_qty, 0) * 1.0 / 90, 0), 1) AS \"库存覆盖天数\",\n    s.in_transit_qty AS \"在途库存\",\n    COALESCE(sa.sold_qty, 0) AS \"期间销量\"\nFROM stock s\nJOIN products p ON p.product_id = s.product_id\nLEFT JOIN sales sa ON sa.product_id = s.product_id\nWHERE s.stock_qty < s.reorder_point\n   OR s.stock_qty / NULLIF(COALESCE(sa.sold_qty, 0) * 1.0 / 90, 0) < 14\nORDER BY \"库存/补货点%\" ASC, \"库存覆盖天数\" ASC\nLIMIT 5",
+    "reference_params": [
+      "2026-03-31",
+      "2026-01-01",
+      "2026-03-31"
+    ],
+    "expected_columns": [
+      "商品",
+      "SKU",
+      "当前库存",
+      "补货点",
+      "库存/补货点%",
+      "库存覆盖天数",
+      "在途库存",
+      "期间销量"
+    ],
+    "expected_row_count": 2,
+    "expected_first_row": {
+      "商品": "低糖茶饮箱装",
+      "SKU": "SKU-FD-003",
+      "当前库存": 209,
+      "补货点": 227,
+      "库存/补货点%": 92.1,
+      "库存覆盖天数": 158.1,
+      "在途库存": 8,
+      "期间销量": 119
+    },
+    "metric_definition": "库存覆盖天数 = 当前库存 / 期间日均销量；低于补货点或覆盖不足14天判为风险。"
+  },
+  {
+    "id": "Q13",
+    "scene": "customer",
+    "question": "2026年Q2企业客户的销售额和复购率",
+    "expected_status": "ok",
+    "reference_sql": "WITH customer_orders AS (\n    SELECT\n        cu.customer_id,\n        cu.customer_tier,\n        COUNT(DISTINCT o.order_id) AS order_count,\n        SUM(oi.gross_revenue) AS revenue,\n        SUM(oi.gross_profit) AS gross_profit\n    FROM orders o\n    \n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\n    WHERE o.order_date BETWEEN ? AND ? AND cu.customer_tier = ?\n    GROUP BY cu.customer_id, cu.customer_tier\n)\nSELECT\n    customer_tier AS \"客户层级\",\n    COUNT(*) AS \"活跃客户数\",\n    SUM(order_count) AS \"订单数\",\n    ROUND(SUM(revenue), 2) AS \"销售额\",\n    ROUND(SUM(revenue) / NULLIF(COUNT(*), 0), 2) AS \"客户平均贡献\",\n    ROUND(SUM(CASE WHEN order_count > 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS \"复购率%\",\n    ROUND(SUM(gross_profit) / NULLIF(SUM(revenue), 0) * 100, 2) AS \"毛利率%\"\nFROM customer_orders\nGROUP BY customer_tier\nORDER BY \"复购率%\" DESC\nLIMIT 5",
+    "reference_params": [
+      "2026-04-01",
+      "2026-06-30",
+      "企业客户"
+    ],
+    "expected_columns": [
+      "客户层级",
+      "活跃客户数",
+      "订单数",
+      "销售额",
+      "客户平均贡献",
+      "复购率%",
+      "毛利率%"
+    ],
+    "expected_row_count": 1,
+    "expected_first_row": {
+      "客户层级": "企业客户",
+      "活跃客户数": 53,
+      "订单数": 101,
+      "销售额": 74457.41,
+      "客户平均贡献": 1404.86,
+      "复购率%": 56.6,
+      "毛利率%": 47.99
+    },
+    "metric_definition": "复购率为统计期内下单次数大于1的客户数除以活跃客户数。"
+  },
+  {
+    "id": "Q14",
+    "scene": "ranking",
+    "question": "2026年Q2各区域客单价排名",
+    "expected_status": "ok",
+    "reference_sql": "SELECT\n    r.region_name AS \"区域\",\n    ROUND(SUM(oi.gross_revenue) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS \"客单价\", ROUND(SUM(oi.gross_revenue), 2) AS \"销售额\", ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2) AS \"毛利率%\", COUNT(DISTINCT o.order_id) AS \"订单数\"\nFROM orders o\n\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\nWHERE o.order_date BETWEEN ? AND ?\nGROUP BY r.region_name\nORDER BY \"客单价\" DESC\nLIMIT 5",
+    "reference_params": [
+      "2026-04-01",
+      "2026-06-30"
+    ],
+    "expected_columns": [
+      "区域",
+      "客单价",
+      "销售额",
+      "毛利率%",
+      "订单数"
+    ],
+    "expected_row_count": 4,
+    "expected_first_row": {
+      "区域": "华南",
+      "客单价": 842.72,
+      "销售额": 99441.45,
+      "毛利率%": 47.26,
+      "订单数": 118
+    },
+    "metric_definition": "客单价为销售额除以去重订单数。"
+  },
+  {
+    "id": "Q15",
+    "scene": "summary_compare",
+    "question": "2026年Q1西南区销售额与去年同比",
+    "expected_status": "ok",
+    "reference_sql": "WITH current_period AS (\n    SELECT\n        ROUND(SUM(oi.gross_revenue), 2) AS revenue,\n        ROUND(SUM(oi.gross_profit), 2) AS gross_profit,\n        COUNT(DISTINCT o.order_id) AS orders,\n        COUNT(DISTINCT o.customer_id) AS customers\n    FROM orders o\n    \n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\n    WHERE o.order_date BETWEEN ? AND ?\n    AND r.region_name = ?\n),\nprevious_period AS (\n    SELECT\n        ROUND(SUM(oi.gross_revenue), 2) AS revenue,\n        ROUND(SUM(oi.gross_profit), 2) AS gross_profit,\n        COUNT(DISTINCT o.order_id) AS orders,\n        COUNT(DISTINCT o.customer_id) AS customers\n    FROM orders o\n    \n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\n    WHERE o.order_date BETWEEN ? AND ?\n    AND r.region_name = ?\n)\nSELECT\n    c.revenue AS \"本期销售额\",\n    p.revenue AS \"对比期销售额\",\n    ROUND((c.revenue - p.revenue) / NULLIF(p.revenue, 0) * 100, 2) AS \"销售额变化%\",\n    ROUND(c.gross_profit / NULLIF(c.revenue, 0) * 100, 2) AS \"本期毛利率%\",\n    ROUND(p.gross_profit / NULLIF(p.revenue, 0) * 100, 2) AS \"对比期毛利率%\",\n    ROUND(c.gross_profit - p.gross_profit, 2) AS \"毛利额变化\",\n    c.orders AS \"本期订单数\",\n    c.customers AS \"本期活跃客户数\"\nFROM current_period c CROSS JOIN previous_period p",
+    "reference_params": [
+      "2026-01-01",
+      "2026-03-31",
+      "西南",
+      "2025-01-01",
+      "2025-03-31",
+      "西南"
+    ],
+    "expected_columns": [
+      "本期销售额",
+      "对比期销售额",
+      "销售额变化%",
+      "本期毛利率%",
+      "对比期毛利率%",
+      "毛利额变化",
+      "本期订单数",
+      "本期活跃客户数"
+    ],
+    "expected_row_count": 1,
+    "expected_first_row": {
+      "本期销售额": 63221.9,
+      "对比期销售额": 65183.56,
+      "销售额变化%": -3.01,
+      "本期毛利率%": 48.28,
+      "对比期毛利率%": 47.9,
+      "毛利额变化": -702.08,
+      "本期订单数": 99,
+      "本期活跃客户数": 60
+    },
+    "metric_definition": "同比默认对比上一年度相同日期窗口；环比默认对比紧邻的等长期间。"
+  },
+  {
+    "id": "Q16",
+    "scene": "ranking",
+    "question": "2026年Q2华北区销售额最高的3个品类",
+    "expected_status": "ok",
+    "reference_sql": "SELECT\n    c.category_name AS \"品类\",\n    ROUND(SUM(oi.gross_revenue), 2) AS \"销售额\", ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2) AS \"毛利率%\", COUNT(DISTINCT o.order_id) AS \"订单数\"\nFROM orders o\n\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\nWHERE o.order_date BETWEEN ? AND ? AND r.region_name = ?\nGROUP BY c.category_name\nORDER BY \"销售额\" DESC\nLIMIT 3",
+    "reference_params": [
+      "2026-04-01",
+      "2026-06-30",
+      "华北"
+    ],
+    "expected_columns": [
+      "品类",
+      "销售额",
+      "毛利率%",
+      "订单数"
+    ],
+    "expected_row_count": 3,
+    "expected_first_row": {
+      "品类": "数码配件",
+      "销售额": 40480.71,
+      "毛利率%": 46.61,
+      "订单数": 56
+    },
+    "metric_definition": "销售额为订单明细实收金额之和，已扣除折扣。"
+  },
+  {
+    "id": "Q17",
+    "scene": "ranking",
+    "question": "2026年Q2各渠道销售额和毛利率",
+    "expected_status": "ok",
+    "reference_sql": "SELECT\n    ch.channel_name AS \"渠道\",\n    ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2) AS \"毛利率\", ROUND(SUM(oi.gross_revenue), 2) AS \"销售额\", COUNT(DISTINCT o.order_id) AS \"订单数\"\nFROM orders o\n\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\nWHERE o.order_date BETWEEN ? AND ?\nGROUP BY ch.channel_name\nORDER BY \"毛利率\" DESC\nLIMIT 5",
+    "reference_params": [
+      "2026-04-01",
+      "2026-06-30"
+    ],
+    "expected_columns": [
+      "渠道",
+      "毛利率",
+      "销售额",
+      "订单数"
+    ],
+    "expected_row_count": 3,
+    "expected_first_row": {
+      "渠道": "线上商城",
+      "毛利率": 48.12,
+      "销售额": 200815.33,
+      "订单数": 272
+    },
+    "metric_definition": "毛利率为毛利额除以销售额。"
+  },
+  {
+    "id": "Q18",
+    "scene": "summary",
+    "question": "2026年Q2食品饮料销售额",
+    "expected_status": "ok",
+    "reference_sql": "SELECT\n    ROUND(SUM(oi.gross_revenue), 2) AS \"销售额\",\n    ROUND(SUM(oi.gross_profit), 2) AS \"毛利额\",\n    ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2) AS \"毛利率%\",\n    COUNT(DISTINCT o.order_id) AS \"订单数\",\n    COUNT(DISTINCT o.customer_id) AS \"活跃客户数\",\n    ROUND(SUM(oi.gross_revenue) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS \"客单价\",\n    SUM(oi.quantity) AS \"销量\"\nFROM orders o\n\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\nWHERE o.order_date BETWEEN ? AND ? AND c.category_name = ?",
+    "reference_params": [
+      "2026-04-01",
+      "2026-06-30",
+      "食品饮料"
+    ],
+    "expected_columns": [
+      "销售额",
+      "毛利额",
+      "毛利率%",
+      "订单数",
+      "活跃客户数",
+      "客单价",
+      "销量"
+    ],
+    "expected_row_count": 1,
+    "expected_first_row": {
+      "销售额": 42073.49,
+      "毛利额": 22256.29,
+      "毛利率%": 52.9,
+      "订单数": 207,
+      "活跃客户数": 156,
+      "客单价": 203.25,
+      "销量": 415
+    },
+    "metric_definition": "经营概览对订单明细进行去重订单计数，并分别汇总实收金额、毛利和销量。"
+  },
+  {
+    "id": "Q19",
+    "scene": "margin_decline",
+    "question": "2026年Q1全国各类产品毛利下降最快",
+    "expected_status": "ok",
+    "reference_sql": "WITH current_period AS (\n    SELECT\n        p.product_name AS dimension_name,\n        SUM(oi.gross_revenue) AS revenue,\n        SUM(oi.gross_profit) AS gross_profit\n    FROM orders o\n    \n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\n    WHERE o.order_date BETWEEN ? AND ?\n    GROUP BY p.product_name\n),\nprevious_period AS (\n    SELECT\n        p.product_name AS dimension_name,\n        SUM(oi.gross_revenue) AS revenue,\n        SUM(oi.gross_profit) AS gross_profit\n    FROM orders o\n    \n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\n    WHERE o.order_date BETWEEN ? AND ?\n    GROUP BY p.product_name\n)\nSELECT\n    c.dimension_name AS \"商品\",\n    ROUND(p.gross_profit / NULLIF(p.revenue, 0) * 100, 2) AS \"对比期毛利率%\",\n    ROUND(c.gross_profit / NULLIF(c.revenue, 0) * 100, 2) AS \"本期毛利率%\",\n    ROUND(\n        c.gross_profit / NULLIF(c.revenue, 0) * 100\n        - p.gross_profit / NULLIF(p.revenue, 0) * 100,\n        2\n    ) AS \"毛利率变化pp\",\n    ROUND(c.gross_profit - p.gross_profit, 2) AS \"毛利额变化\",\n    ROUND(c.revenue, 2) AS \"本期销售额\"\nFROM current_period c\nJOIN previous_period p ON p.dimension_name = c.dimension_name\nORDER BY \"毛利率变化pp\" ASC\nLIMIT 5",
+    "reference_params": [
+      "2026-01-01",
+      "2026-03-31",
+      "2025-10-01",
+      "2025-12-31"
+    ],
+    "expected_columns": [
+      "商品",
+      "对比期毛利率%",
+      "本期毛利率%",
+      "毛利率变化pp",
+      "毛利额变化",
+      "本期销售额"
+    ],
+    "expected_row_count": 5,
+    "expected_first_row": {
+      "商品": "恒温马克杯",
+      "对比期毛利率%": 53.85,
+      "本期毛利率%": 53.46,
+      "毛利率变化pp": -0.39,
+      "毛利额变化": -2060.1,
+      "本期销售额": 16023.46
+    },
+    "metric_definition": "毛利率变化为两个等长期间毛利率之差，单位为百分点。"
+  },
+  {
+    "id": "Q20",
+    "scene": "ranking",
+    "question": "2026年Q2销量最高的3个品类",
+    "expected_status": "ok",
+    "reference_sql": "SELECT\n    c.category_name AS \"品类\",\n    SUM(oi.quantity) AS \"销量\", ROUND(SUM(oi.gross_revenue), 2) AS \"销售额\", ROUND(SUM(oi.gross_profit) / NULLIF(SUM(oi.gross_revenue), 0) * 100, 2) AS \"毛利率%\", COUNT(DISTINCT o.order_id) AS \"订单数\"\nFROM orders o\n\n    JOIN order_items oi ON oi.order_id = o.order_id\n    JOIN products p ON p.product_id = oi.product_id\n    JOIN categories c ON c.category_id = p.category_id\n    JOIN regions r ON r.region_id = o.region_id\n    JOIN channels ch ON ch.channel_id = o.channel_id\n    JOIN customers cu ON cu.customer_id = o.customer_id\n\nWHERE o.order_date BETWEEN ? AND ?\nGROUP BY c.category_name\nORDER BY \"销量\" DESC\nLIMIT 3",
+    "reference_params": [
+      "2026-04-01",
+      "2026-06-30"
+    ],
+    "expected_columns": [
+      "品类",
+      "销量",
+      "销售额",
+      "毛利率%",
+      "订单数"
+    ],
+    "expected_row_count": 3,
+    "expected_first_row": {
+      "品类": "数码配件",
+      "销量": 475,
+      "销售额": 164151.89,
+      "毛利率%": 46.41,
+      "订单数": 227
+    },
+    "metric_definition": "销量为订单明细商品件数之和。"
+  }
+]
