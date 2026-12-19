@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sys
 import threading
+from datetime import datetime
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -71,6 +72,17 @@ finally:
     thread.join(timeout=3)
 
 print(json.dumps(reports, ensure_ascii=False, indent=2))
+output_dir = ROOT / "evaluation"
+output_dir.mkdir(exist_ok=True)
+(output_dir / "ui_qa.json").write_text(
+    json.dumps(
+        {"generated_at": datetime.now().isoformat(timespec="seconds"), "reports": reports},
+        ensure_ascii=False,
+        indent=2,
+    )
+    + "\n",
+    encoding="utf-8",
+)
 for report in reports:
     assert report["scrollWidth"] <= report["clientWidth"] + 1, report
     assert report["rowCount"] == 4, report
@@ -78,3 +90,4 @@ for report in reports:
     assert report["icons"] > 0, report
     assert report["revenue"] != "--", report
 assert reports[1]["topnavDisplay"] == "none", reports[1]
+

@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-12-19T16:27:45",
+  "reports": [
+    {
+      "innerWidth": 1440,
+      "clientWidth": 1440,
+      "scrollWidth": 1440,
+      "revenue": "¥37.74万",
+      "margin": "47.9%",
+      "evidence": "指标定义\n毛利率为毛利额除以销售额。\n毛利率 = SUM(gross_profit) / SUM(gross_revenue) × 100%\n证据来源\nSMART_RETAIL / business.db · passed",
+      "chartTitle": "2026年Q2毛利率排名",
+      "rowCount": 4,
+      "icons": 18,
+      "topnavDisplay": "flex",
+      "name": "desktop"
+    },
+    {
+      "innerWidth": 390,
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "revenue": "¥37.74万",
+      "margin": "47.9%",
+      "evidence": "指标定义\n毛利率为毛利额除以销售额。\n毛利率 = SUM(gross_profit) / SUM(gross_revenue) × 100%\n证据来源\nSMART_RETAIL / business.db · passed",
+      "chartTitle": "2026年Q2毛利率排名",
+      "rowCount": 4,
+      "icons": 18,
+      "topnavDisplay": "none",
+      "name": "mobile"
+    }
+  ]
+}

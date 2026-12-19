@@ -4,7 +4,7 @@
 
 ## 项目名称：企析经营问数决策智能体
 
-> 状态：第 10 天，基准集与自动化评估阶段。
+> 状态：第 11 天，系统测试与视觉回归阶段。
 
 本仓库按真实开发过程逐日提交。项目目标是面向中小零售企业，完成一个可运行的经营问数决策智能体。系统将自然语言经营问题转换为只读 SQL，返回图表、指标口径、执行轨迹和分析建议。
 
@@ -21,6 +21,7 @@
 - 已完成KPI概览、对话问数、结果表和基础图表界面。
 - 已完成指标口径/SQL/轨迹证据面板、数据字典、CSV导出和移动端布局。
 - 已完成20条问题-SQL-结果标注集和自动化评估脚本。
+- 已完成12条正常、边界、澄清与对抗系统测试，以及桌面/移动视觉回归。
 - 已制定 15 天开发、测试、报告和提交计划。
 
 ## 当前目录
@@ -42,6 +43,7 @@ docs/
   04_每日进度/第08天.md
   04_每日进度/第09天.md
   04_每日进度/第10天.md
+  04_每日进度/第11天.md
 data/
   schema.sql
   business.db
@@ -58,6 +60,7 @@ scripts/
   check_ui.py
   build_benchmark.py
   run_evaluation.py
+  run_system_tests.py
 tests/
   test_repository.py
   test_safety.py
@@ -68,10 +71,15 @@ tests/
   benchmark_questions.json
   benchmark_annotated.json
   test_benchmark.py
+  system_cases.json
+  test_system_cases.py
 evaluation/
   results.json
   benchmark_results.csv
   summary.md
+  system_results.json
+  system_results.csv
+  ui_qa.json
 app.py
 web/
   index.html
