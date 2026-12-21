@@ -11,7 +11,7 @@ from docx.shared import Inches, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "report" / "design_report.md"
-OUTPUT = ROOT / "report" / "人工智能原理与应用_1025007547_肖芯柠_企析经营问数决策智能体设计与实现.docx"
+OUTPUT = ROOT / "report" / "数字经济2502班_1025007547_肖芯柠_企析经营问数决策智能体设计与实现.docx"
 
 
 def font(run, name: str, size: float | None = None, bold: bool | None = None) -> None:

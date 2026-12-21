@@ -88,8 +88,8 @@ evaluation/
   ui_qa.json
 report/
   design_report.md
-  人工智能原理与应用_1025007547_肖芯柠_企析经营问数决策智能体设计与实现.docx
-  人工智能原理与应用_1025007547_肖芯柠_企析经营问数决策智能体设计与实现.pdf
+  数字经济2502班_1025007547_肖芯柠_企析经营问数决策智能体设计与实现.docx
+  数字经济2502班_1025007547_肖芯柠_企析经营问数决策智能体设计与实现.pdf
 screenshots/
   01_workbench.png
   02_inventory_sql.png
