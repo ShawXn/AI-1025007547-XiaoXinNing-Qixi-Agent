@@ -4,7 +4,7 @@
 
 ## 项目名称：企析经营问数决策智能体
 
-> 状态：第 12 天，设计说明书核心章节阶段。
+> 状态：第 13 天，设计说明书完稿与 Word/PDF 阶段。
 
 本仓库按真实开发过程逐日提交。项目目标是面向中小零售企业，完成一个可运行的经营问数决策智能体。系统将自然语言经营问题转换为只读 SQL，返回图表、指标口径、执行轨迹和分析建议。
 
@@ -23,6 +23,7 @@
 - 已完成20条问题-SQL-结果标注集和自动化评估脚本。
 - 已完成12条正常、边界、澄清与对抗系统测试，以及桌面/移动视觉回归。
 - 已完成设计说明书前半部分：摘要、背景、架构、关键技术、交互与实现。
+- 已完成实验、伦理、截图、总结、参考文献和附录，并生成18页Word/PDF。
 - 已制定 15 天开发、测试、报告和提交计划。
 
 ## 当前目录
@@ -46,6 +47,7 @@ docs/
   04_每日进度/第10天.md
   04_每日进度/第11天.md
   04_每日进度/第12天.md
+  04_每日进度/第13天.md
 data/
   schema.sql
   business.db
@@ -63,6 +65,8 @@ scripts/
   build_benchmark.py
   run_evaluation.py
   run_system_tests.py
+  capture_screenshots.py
+  build_report.py
 tests/
   test_repository.py
   test_safety.py
@@ -84,6 +88,13 @@ evaluation/
   ui_qa.json
 report/
   design_report.md
+  人工智能原理与应用_1025007547_肖芯柠_企析经营问数决策智能体设计与实现.docx
+  人工智能原理与应用_1025007547_肖芯柠_企析经营问数决策智能体设计与实现.pdf
+screenshots/
+  01_workbench.png
+  02_inventory_sql.png
+  03_dictionary.png
+  04_mobile.png
 app.py
 web/
   index.html
